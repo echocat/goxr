@@ -1,15 +1,9 @@
 #!/bin/sh
+set -eu
 
-imageName=${1}
-if test -z ${imageName}; then
-    echo "Usage: $0 <imageName>" 1>&2
-    exit 1
-fi
-export $(cat .docker/build.env | xargs)
-
-set -ex
-
-docker run --rm ${imageName} goxr --version 2>&1          | grep " Version:    TEST${TRAVIS_BRANCH}TEST"
-docker run --rm ${imageName} goxr --version 2>&1          | grep " Revision:   TEST${TRAVIS_COMMIT}TEST"
-docker run --rm ${imageName} goxr-server --version 2>&1   | grep " Version:    TEST${TRAVIS_BRANCH}TEST"
-docker run --rm ${imageName} goxr-server --version 2>&1   | grep " Revision:   TEST${TRAVIS_COMMIT}TEST"
+image=${1:?Usage: test-image.sh IMAGE}
+for name in goxr goxr-server; do
+    output=$(docker run --rm "$image" "$name" --version 2>&1)
+    printf '%s\n' "$output" | grep -Fx " Version:    ${VERSION:-test}"
+    printf '%s\n' "$output" | grep -Fx " Revision:   ${REVISION:-local}"
+done
