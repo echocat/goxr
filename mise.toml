@@ -1,0 +1,21 @@
+[tools]
+go = "1.26.7"
+
+[tasks.test]
+description = "Run all Go tests"
+run = "go test ./..."
+
+[tasks."build:linux"]
+run = "sh .github/build.sh linux/amd64"
+
+[tasks."build:release"]
+run = "sh .github/build.sh linux/amd64 linux/386 darwin/amd64 darwin/arm64 windows/amd64 windows/386"
+
+[tasks."test:images"]
+depends = ["build:linux"]
+run = """
+docker build -f Dockerfile -t goxr:alpine .
+sh .docker/test-image.sh goxr:alpine
+docker build -f Dockerfile.ubuntu -t goxr:ubuntu .
+sh .docker/test-image.sh goxr:ubuntu
+"""
